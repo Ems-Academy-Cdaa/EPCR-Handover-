@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102b46">
+<title>CDAA | Hospital Pre-Alert</title>
+<style>
+:root{--navy:#102b46;--teal:#067a7c;--tint:#e6f4f4;--gold:#d5a94d;--ink:#1d2d40;--muted:#5f6f80;--line:#d6e0e8;--bg:#eef1f5;--red:#b3202a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,Roboto,sans-serif}
+header{background:var(--navy);color:#fff;border-bottom:5px solid var(--gold);box-shadow:inset 0 6px 0 var(--red);padding:22px 16px 16px}
+header div,main{max-width:900px;margin:auto}
+h1{font-size:22px;margin:0}header p{margin:2px 0 0;color:#cbd9e6;font-size:13px}
+main{padding:16px 12px 40px}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;color:var(--navy);margin:0 0 12px;padding-left:10px;border-left:5px solid var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600}
+input,select{font:inherit;min-height:46px;padding:9px;border:1px solid #bfcdd9;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--teal);background:var(--tint);color:var(--teal);cursor:pointer}
+button.primary{background:var(--teal);color:#fff;width:100%;font-size:17px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.patient{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.patient h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font-size:15px}
+.triage{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.triage label{flex-direction:row;justify-content:center;align-items:center;min-height:46px;border:2px solid var(--c);border-radius:8px}
+.triage input{width:auto;min-height:0}
+.triage label:has(:checked){background:var(--c);color:var(--t)}
+.note{font-size:12px;color:var(--muted)}
+.demo{background:#fff8e6;border:1px solid #ecd59b;border-radius:8px;padding:10px;color:#6b4e12;font-size:13px;margin-bottom:14px}
+#ack{display:none;border:2px solid var(--navy)}
+.track{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-weight:700;margin-bottom:14px}
+.track span{border-top:6px solid var(--line);padding-top:6px;color:var(--muted)}
+.track span.on{border-color:var(--teal);color:var(--teal)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0}dt{color:var(--muted)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+textarea{font:inherit;width:100%;padding:9px;border:1px solid #bfcdd9;border-radius:8px}
+h4{margin:14px 0 8px;color:var(--navy);font-size:14px}
+button.no{border-color:var(--red);background:#fdecec;color:var(--red)}
+#alarm{position:fixed;inset:0;z-index:9;background:#102b46e6;display:flex;align-items:center;justify-content:center;padding:18px}
+#alarm[hidden],#sim[hidden],#again[hidden]{display:none}
+#alarm div{background:#fff;border-radius:14px;border-top:12px solid var(--c);padding:22px;width:100%;max-width:420px;text-align:center;animation:p 1s infinite}
+#alarm h2{border:0;padding:0;font-size:26px;color:var(--c)}
+#alarm p{white-space:pre-line;overflow-wrap:anywhere}
+@keyframes p{50%{box-shadow:0 0 0 10px var(--c)}}
+@media(prefers-reduced-motion:reduce){#alarm div{animation:none}}
+nav{display:flex;gap:8px;margin-bottom:14px}nav button{flex:1}nav button[aria-current]{background:var(--navy);border-color:var(--navy);color:#fff}
+#archive article{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;white-space:pre-line;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700;color:var(--teal);min-height:44px;display:flex;align-items:center;margin-top:8px}
+input[type=number]{font-size:20px}
+.patient .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chips{display:flex;gap:6px}.chips button{flex:1;padding:8px 4px}.chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+select.chipped{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;pointer-events:none}
+label{position:relative}
+button.primary{position:sticky;bottom:8px;box-shadow:0 4px 14px #0004}
+body{background:linear-gradient(#e3e9f1,#f5f7fa 320px) fixed}
+section{border:0;border-radius:18px;padding:18px 14px;box-shadow:0 2px 14px #102b4614}
+#form{counter-reset:step}
+#form h2{display:flex;align-items:center;gap:10px;border:0;padding:0}
+#form h2::before{counter-increment:step;content:counter(step);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;flex:none}
+input,select{border-radius:12px;background:#f8fafc;min-height:50px}
+input:focus,select:focus{background:#fff;border-color:var(--teal)}
+button{border-radius:12px}
+.grid.inc{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.inc>label:not(:has(#date,#time)){grid-column:1/-1}
+.patient{border-radius:14px;background:#fbfcfe}
+.grid.dest{grid-template-columns:1fr}
+#summary{padding-left:20px;overflow-wrap:anywhere}
+@media(max-width:420px){.triage{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div><h1>CDAA Hospital Pre-Alert</h1><p>Civil Defence and Ambulance Authority, Oman</p></div></header>
+<div id="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alTitle"><div><h2 id="alTitle"></h2><p id="alText"></p><button type="button" id="stop">Acknowledge and stop alarm</button></div></div>
+<main>
+<nav><button type="button" id="tabForm" aria-current="page">New pre-alert</button><button type="button" id="tabArc">Station archive</button></nav>
+<section id="archive" hidden><h2>Station archive</h2>
+  <p><b id="who"></b></p>
+  <p class="note">Only this device's station is shown. Saved on this device only. ECG photos are not archived.</p>
+  <div id="list"></div>
+</section>
+<div id="live">
+<p class="demo">Simulation only. Nothing is sent to any hospital. Do not enter real patient data.</p>
+
+<section id="ack" aria-live="polite">
+  <h2>Hospital acknowledgement</h2>
+  <div class="track"><span id="s1">Sent</span><span id="s2">Received</span><span id="s3">Accepted</span></div>
+  <p id="msg"></p>
+  <dl>
+    <dt>Incident</dt><dd id="aInc"></dd>
+    <dt>Receiving hospital</dt><dd id="aHosp"></dd>
+    <dt>Sent at</dt><dd id="aSent"></dd>
+    <dt>Received by</dt><dd id="aBy">Awaiting</dd>
+    <dt>Confirmation time</dt><dd id="aTime">Awaiting</dd>
+  </dl>
+  <strong>Patients in this alert</strong><ol id="summary"></ol>
+  <div class="demo" id="sim">
+    <b>Hospital side (demo): reply to this pre-alert</b>
+    <div class="grid" style="margin:8px 0">
+      <label>Responsible staff name<input id="staff" placeholder="Name of receiving officer"></label>
+      <label>Department<input id="dept" value="Emergency Department"></label>
+      <label>Reason (if rejecting)<input id="why" placeholder="e.g. No bed available"></label>
+    </div>
+    <button type="button" id="yes">Accept</button> <button type="button" class="no" id="no">Reject</button>
+  </div>
+  <button type="button" id="again" hidden>Choose another hospital</button>
+  <button type="button" id="new">Start new pre-alert</button>
+</section>
+
+<form id="form">
+<fieldset id="fields">
+<section><h2>🏢 Station</h2>
+  <label>Governorate *<select id="sgov" required></select></label>
+  <label style="margin-top:12px">Station name *<select id="station" required><option value="">Select station</option><optgroup label="Muscat"><option value="MCT001 - Al Khoudh 1 Civil Defence and Ambulance Station">MCT001 - Al Khoudh 1 Civil Defence and Ambulance Station</option><option value="MCT002 - Al Khoudh 2 Civil Defence and Ambulance Station">MCT002 - Al Khoudh 2 Civil Defence and Ambulance Station</option><option value="MCT004 - Al Rusayl Civil Defence and Ambulance Station">MCT004 - Al Rusayl Civil Defence and Ambulance Station</option><option value="MCT006 - Al Azaiba Ambulance Station">MCT006 - Al Azaiba Ambulance Station</option><option value="MCT007 - Bawshar Civil Defence and Ambulance Station">MCT007 - Bawshar Civil Defence and Ambulance Station</option><option value="MCT008 - Darsait Civil Defence and Ambulance Station">MCT008 - Darsait Civil Defence and Ambulance Station</option><option value="MCT012 - Qurayyat Civil Defence and Ambulance Station">MCT012 - Qurayyat Civil Defence and Ambulance Station</option><option value="MCT013 - Al Amerat Civil Defence and Ambulance Station">MCT013 - Al Amerat Civil Defence and Ambulance Station</option></optgroup><optgroup label="South Al Batinah"><option value="BAS001 - Barka Civil Defence and Ambulance Station">BAS001 - Barka Civil Defence and Ambulance Station</option><option value="BAS002 - Rustaq Civil Defence and Ambulance Station">BAS002 - Rustaq Civil Defence and Ambulance Station</option><option value="BAS003 - Al Musannah Civil Defence and Ambulance Station">BAS003 - Al Musannah Civil Defence and Ambulance Station</option></optgroup><optgroup label="North Al Batinah"><option value="BAN001 - Sohar Civil Defence and Ambulance Station">BAN001 - Sohar Civil Defence and Ambulance Station</option><option value="BAN002 - Al Khaburah Civil Defence and Ambulance Station">BAN002 - Al Khaburah Civil Defence and Ambulance Station</option><option value="BAN003 - Saham Civil Defence and Ambulance Station">BAN003 - Saham Civil Defence and Ambulance Station</option><option value="BAN004 - Al Suwaiq Civil Defence and Ambulance Station">BAN004 - Al Suwaiq Civil Defence and Ambulance Station</option><option value="BAN005 - Liwa Civil Defence and Ambulance Station">BAN005 - Liwa Civil Defence and Ambulance Station</option><option value="BAN006 - Shinas Civil Defence and Ambulance Station">BAN006 - Shinas Civil Defence and Ambulance Station</option><option value="BAN009 - Sohar 3 Civil Defence and Ambulance Station">BAN009 - Sohar 3 Civil Defence and Ambulance Station</option></optgroup><optgroup label="Al Buraimi"><option value="BUR001 - Al Buraimi Civil Defence and Ambulance Station">BUR001 - Al Buraimi Civil Defence and Ambulance Station</option><option value="BUR004 - Hafeet Civil Defence and Ambulance Station">BUR004 - Hafeet Civil Defence and Ambulance Station</option></optgroup><optgroup label="Ad Dakhiliyah"><option value="DAK001 - Nizwa Civil Defence and Ambulance Station">DAK001 - Nizwa Civil Defence and Ambulance Station</option><option value="DAK002 - Samail Civil Defence and Ambulance Station">DAK002 - Samail Civil Defence and Ambulance Station</option><option value="DAK003 - Bahla Civil Defence and Ambulance Station">DAK003 - Bahla Civil Defence and Ambulance Station</option><option value="DAK004 - Izki Civil Defence and Ambulance Station">DAK004 - Izki Civil Defence and Ambulance Station</option><option value="DAK005 - Adam Civil Defence and Ambulance Station">DAK005 - Adam Civil Defence and Ambulance Station</option><option value="DAK009 - Al Jabal Al Akhdar Civil Defence and Ambulance Station">DAK009 - Al Jabal Al Akhdar Civil Defence and Ambulance Station</option></optgroup><optgroup label="Ad Dhahirah"><option value="DAH001 - Ibri Civil Defence and Ambulance Station">DAH001 - Ibri Civil Defence and Ambulance Station</option><option value="DAH002 - Yanqul Civil Defence and Ambulance Station">DAH002 - Yanqul Civil Defence and Ambulance Station</option><option value="DAH004 - Empty Quarter Civil Defence and Ambulance Station">DAH004 - Empty Quarter Civil Defence and Ambulance Station</option></optgroup><optgroup label="North Ash Sharqiyah"><option value="SHN001 - Ibra Civil Defence and Ambulance Station">SHN001 - Ibra Civil Defence and Ambulance Station</option><option value="SHN002 - Bidiyah Civil Defence and Ambulance Station">SHN002 - Bidiyah Civil Defence and Ambulance Station</option><option value="SHN003 - Sinaw Civil Defence and Ambulance Station">SHN003 - Sinaw Civil Defence and Ambulance Station</option></optgroup><optgroup label="South Ash Sharqiyah"><option value="SHS001 - Qalhat Ambulance Station">SHS001 - Qalhat Ambulance Station</option><option value="SHS002 - Al Kamil Wal Wafi Ambulance Station">SHS002 - Al Kamil Wal Wafi Ambulance Station</option><option value="SHS003 - Sur Civil Defence and Ambulance Station">SHS003 - Sur Civil Defence and Ambulance Station</option><option value="SHS005 - Jalan Bani Bu Ali Civil Defence and Ambulance Station">SHS005 - Jalan Bani Bu Ali Civil Defence and Ambulance Station</option></optgroup><optgroup label="Al Wusta"><option value="WUS001 - Haima Civil Defence and Ambulance Station">WUS001 - Haima Civil Defence and Ambulance Station</option><option value="WUS002 - Duqm Civil Defence and Ambulance Station">WUS002 - Duqm Civil Defence and Ambulance Station</option></optgroup><optgroup label="Dhofar"><option value="DOF002 - Al Saada Civil Defence and Ambulance Station">DOF002 - Al Saada Civil Defence and Ambulance Station</option><option value="DOF003 - Mirbat Civil Defence and Ambulance Station">DOF003 - Mirbat Civil Defence and Ambulance Station</option><option value="DOF004 - Taqah Civil Defence and Ambulance Station">DOF004 - Taqah Civil Defence and Ambulance Station</option><option value="DOF006 - Thumrait Civil Defence and Ambulance Station">DOF006 - Thumrait Civil Defence and Ambulance Station</option><option value="DOF007 - Awqad Civil Defence and Ambulance Station">DOF007 - Awqad Civil Defence and Ambulance Station</option></optgroup><optgroup label="Musandam"><option value="MUS001 - Khasab Civil Defence and Ambulance Station">MUS001 - Khasab Civil Defence and Ambulance Station</option><option value="MUS002 - Dibba Civil Defence and Ambulance Station">MUS002 - Dibba Civil Defence and Ambulance Station</option><option value="MUS003 - Bukha Civil Defence and Ambulance Station">MUS003 - Bukha Civil Defence and Ambulance Station</option><option value="MUS004 - Madha Civil Defence and Ambulance Station">MUS004 - Madha Civil Defence and Ambulance Station</option></optgroup></select></label>
+  <p class="note" id="lock">The first pre-alert locks this device to the selected station. Check it before sending.</p>
+</section>
+<section><h2>Incident details</h2><div class="grid inc">
+  <label>ePCR incident number<input id="inc"></label>
+  <label>Date *<input id="date" type="date" required></label>
+  <label>Time *<input id="time" type="time" required></label>
+  <label>Call type *<select id="type" required><option value="">Select type</option><option>Medical</option><option>Trauma</option></select></label>
+  <label>Call category *<select id="cat" required disabled></select></label>
+  <label>Call sub category *<select id="sub" required disabled></select></label>
+  <label>Incident location: wilayat (optional)<select id="incw" disabled></select></label>
+</div>
+  <button type="button" id="locate" style="width:100%;margin-top:12px">📍 Get ambulance location</button>
+  <p id="loc" class="note">Location not set. In this demo it stays on this device.</p>
+</section>
+
+<section><h2>Patients</h2><div class="chips" style="align-items:center;margin-bottom:12px"><button type="button" id="less" aria-label="Remove last patient">−</button><strong style="flex:2;text-align:center;font-size:18px">Number of patients: <span id="count" aria-live="polite">1</span></strong><button type="button" id="more" aria-label="Add one patient">+</button></div><div id="patients"></div><button type="button" id="add">Add patient</button></section>
+
+
+
+<section><h2>Destination</h2><div class="grid">
+  <label>Governorate *<select id="gov" required></select></label>
+  <label>Wilayat *<select id="wil" required disabled></select></label>
+  <label>Hospital / health centre *<select id="hospital" required disabled></select></label>
+  <label>ETA (minutes)<input id="eta" type="number" min="0" max="240"></label>
+</div>
+<p class="note">Preliminary hospital list. If the wilayat has no listed hospital, the governorate's hospitals are shown.</p>
+<button class="primary" type="submit">Send pre-alert</button>
+</section>
+</fieldset>
+</form>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const box=$('patients');
+let uid=0,step=0,watch=null;
+const now=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+function addPatient(){
+  if(box.children.length>=20)return;
+  const n=++uid,d=document.createElement('div');
+  d.className='patient';
+  const tri=[['Red','#c0392b','#fff'],['Yellow','#e3b505','#1d2d40'],['Green','#23794a','#fff'],['Black','#222b35','#fff']]
+    .map(([v,c,t])=>`<label style="--c:${c};--t:${t}"><input type="radio" name="t${n}" value="${v}" required>${v}</label>`).join('');
+  d.innerHTML=`<h3><span></span><button type="button">Remove</button></h3><div class="grid">
+  <label>ID / passport number<input autocomplete="off"></label>
+  <label>Name<input class="pn" autocomplete="off"></label>
+  <label>Age<input class="pa" type="number" min="0" max="120"></label>
+  <label>Nationality<select><option value="">Select</option><option>Omani</option><option>Non-Omani</option><option>Unknown</option></select></label>
+  <label>Chief complaint<input class="pc" maxlength="100"></label></div>
+  <div class="triage" role="group" aria-label="Triage category">${tri}</div>`;
+  d.insertAdjacentHTML('beforeend',`<h4>Vital signs</h4><div class="grid">
+  <label>Pulse (bpm)<input class="v" data-l="HR" type="number" min="0" max="300"></label>
+  <label>Blood pressure (mmHg)<input class="v" data-l="BP" inputmode="text" placeholder="120/80" pattern="\\d{2,3}/\\d{2,3}"></label>
+  <label>Blood glucose<input class="v" data-l="Glucose" type="number" step="0.1" min="0"></label>
+  <label>Glucose unit<select class="gu"><option>mmol/L</option><option>mg/dL</option></select></label>
+  <label>Respiratory rate (/min)<input class="v" data-l="RR" type="number" min="0" max="100"></label>
+  <label>ECG rhythm<select class="v" data-l="ECG"><option value="">Not recorded</option><option>Sinus rhythm</option><option>Sinus tachycardia</option><option>Sinus bradycardia</option><option>Atrial fibrillation</option><option>SVT</option><option>STEMI suspected</option><option>Heart block</option><option>VT</option><option>VF</option><option>Asystole</option><option>PEA</option><option>Other</option></select></label>
+  <label>ECG strip photo<input class="ecg" type="file" accept="image/*"></label></div>`);
+  d.querySelector('.pa').closest('label').insertAdjacentHTML('afterend','<label>Sex<select class="sx"><option value="">Select</option><option>Male</option><option>Female</option><option>Unknown</option></select></label>');
+  const q=c=>d.querySelector(c).closest('label');
+  const main=d.querySelector('.grid');
+  const nat=q('.sx').nextElementSibling;
+  q('.pc').remove();
+  const sex=q('.sx'),vh=d.querySelector('h4'),vg=vh.nextElementSibling;
+  main.append(q('input[autocomplete]:not(.pn)'),q('.pn'),q('.pa'),sex,nat);
+  tuck(d,'Optional: vital signs, ECG',[...vg.children]);
+  vh.remove();vg.remove();
+  d.querySelector('button').onclick=()=>{d.remove();number()};
+  box.append(d);chips(d.querySelector('.sx'));number();
+}
+function number(){
+  [...box.children].forEach((d,i)=>{
+    d.querySelector('h3 span').textContent='Patient '+(i+1);
+    d.querySelector('h3 button').hidden=box.children.length===1;
+    $('count').textContent=box.children.length;
+  });
+}
+const KEY='cdaaPreAlerts';
+let recs=[],cur=null,locked='';
+try{locked=localStorage.getItem('cdaaStation')||''}catch(e){}
+const mine=()=>locked;
+const GROUPS=[...$('station').querySelectorAll('optgroup')].map(g=>({g:g.label,list:[...g.children].map(o=>o.value)}));
+$('sgov').replaceChildren(new Option('Select governorate',''),...GROUPS.map(x=>new Option(x.g,x.g)));
+function showStations(name){
+  const x=GROUPS.find(v=>v.g===name);
+  $('station').replaceChildren(new Option('Select station',''),...(x?x.list:[]).map(v=>new Option(v,v)));
+  $('station').disabled=!x;
+  fill('incw',AREAS[name]||[]);
+}
+$('sgov').onchange=()=>showStations($('sgov').value);
+function lockStation(){
+  if(!locked){showStations($('sgov').value);return}
+  const x=GROUPS.find(v=>v.list.some(n=>n.slice(0,6)===locked.slice(0,6)));
+  if(!x){locked='';showStations($('sgov').value);return}
+  locked=x.list.find(n=>n.slice(0,6)===locked.slice(0,6));
+  $('sgov').value=x.g;showStations(x.g);
+  $('station').value=locked;$('station').disabled=$('sgov').disabled=true;
+  $('lock').textContent='This device is assigned to this station.';
+}
+const CALLS={"Medical": {"Respiratory": ["Respiratory Arrest", "Choking (airway obstruction)", "Shortness of Breath - Suspected Asthma/COPD", "Shortness of Breath - Suspected Pulmonary Edema", "Respiratory Distress", "Shortness of Breath - Suspected Pneumonia"], "Cardiac / Chest Pain": ["Cardiac Arrest", "Chest Pain", "Hypertension", "Hypotension"], "Neurologic": ["Altered Level of Consciousness (Unknown Reason)", "Syncope", "Seizure - Activity / Status Epilepticus", "CVA/TIA - Stroke"], "Environmental": ["Cold Illness / Injury", "Hot Illness / Injury", "Hazmat Exposure"], "Poisoning / Drugs": ["Alcohol", "Carbon Monoxide", "Household Ingestion", "Medication Overdose", "Drug Abuse"], "Obstetrics / Gynecology": ["Delivery", "Vaginal Bleed (Non-Pregnant)", "Vaginal Bleed (Pregnant)"], "Other Medical": ["Abdominal Pain (Including Pelvic Pain)", "Allergic Reaction (Unspecified Allergen)", "Disturbance in Behavior", "Epistaxis (Nosebleed)", "Fever", "Gastrointestinal Bleeding", "Headache", "Hypoglycemic", "Hyperglycemic", "Obviously Dead", "Weakness", "Diarrhea", "Nausea", "Dizzy", "Vomiting", "Dehydration"]}, "Trauma": {"Assault": ["Assault (unknown)", "Blunt Force", "Shooting", "Stabbing", "Suspected Abuse", "Suspected Sexual Abuse"], "Falls": ["Fall - Unknown Height", "Fall from Height > 6 Meters", "Fall from Height < 6 Meters", "Fall from Same Level"], "Burn": ["Scald (hot water)", "Other Hot Liquid", "Hot Object", "Steam", "Flame", "Electricity", "Chemical", "Lightning", "Radiation"], "MVC": ["Head-on (Frontal)", "T-bone (Lateral Impact)", "Side Swipe Impact", "Rear", "Roll Over", "With Bicycle", "With Fixed Object", "With Motorcycle", "Pedestrian - Human", "Pedestrian - Animal"], "Drowning": ["Swimming Pool", "Valley", "Sea", "Aflaj", "Water Spring", "Tubs", "Swamp", "Wells", "Dams", "Sanitation"], "Other Injury": ["Barotrauma", "Bites (stings - snake - insect)", "Electrical Shock", "Fireworks", "Household Machine / Tools Injury", "Industrial Machine / Tools Injury", "Suffocation", "Recreational Device Incident", "Aircraft Accident", "All-Terrain Vehicle Involved", "Bicycle Accident", "Motorcycle Incident", "Watercraft Incident", "Unknown Mechanism of Injury"]}};
+function fill(id,list){
+  $(id).replaceChildren(new Option('Select',''),...list.map(v=>new Option(v,v)));
+  $(id).disabled=!list.length;
+}
+function tuck(parent,title,nodes){
+  const dt=document.createElement('details'),sm=document.createElement('summary'),g=document.createElement('div');
+  sm.textContent=title;g.className='grid';g.append(...nodes);dt.append(sm,g);parent.append(dt);
+}
+function chips(sel){
+  const box2=document.createElement('span');box2.className='chips';sel.classList.add('chipped');sel.tabIndex=-1;
+  const sync=()=>[...box2.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===sel.value));
+  [...sel.options].slice(1).forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.text;
+    b.onclick=e=>{e.preventDefault();sel.value=o.text;sel.dispatchEvent(new Event('change'));sync()};box2.append(b)});
+  sel.after(box2);sync();
+  sel.form.addEventListener('reset',()=>setTimeout(sync));
+}
+chips($('type'));
+const AREAS={"Muscat": ["Muscat", "Muttrah", "Bawshar", "As Seeb", "Al Amarat", "Qurayyat"], "Dhofar": ["Salalah", "Taqah", "Mirbat", "Sadah", "Shalim and the Hallaniyat Islands", "Thumrait", "Muqshin", "Rakhyut", "Dhalkut", "Al Mazyunah"], "Musandam": ["Khasab", "Bukha", "Dibba", "Madha"], "Al Buraimi": ["Al Buraimi", "Mahdah", "As Sunaynah"], "Ad Dakhiliyah": ["Nizwa", "Bahla", "Manah", "Al Hamra", "Adam", "Izki", "Samail", "Bidbid", "Al Jabal Al Akhdar"], "North Al Batinah": ["Sohar", "Shinas", "Liwa", "Saham", "Al Khaburah", "As Suwayq"], "South Al Batinah": ["Rustaq", "Al Awabi", "Nakhal", "Wadi Al Maawil", "Barka", "Al Musannah"], "North Ash Sharqiyah": ["Ibra", "Al Mudhaibi", "Bidiya", "Al Qabil", "Wadi Bani Khalid", "Dema Wa Al Tayyin", "Sinaw"], "South Ash Sharqiyah": ["Sur", "Al Kamil Wal Wafi", "Jalan Bani Bu Hassan", "Jalan Bani Bu Ali", "Masirah"], "Ad Dhahirah": ["Ibri", "Yanqul", "Dhank"], "Al Wusta": ["Haima", "Mahout", "Duqm", "Al Jazir"]},/* Facility list: add names under each wilayat */
+HOSP={
+ "Bawshar": ["Royal Hospital"],
+ "Muttrah": ["Khoula Hospital", "Al Nahdha Hospital"],
+ "As Seeb": ["Sultan Qaboos University Hospital", "Armed Forces Hospital"],
+ "Qurayyat": ["Qurayyat Hospital"],
+ "Salalah": ["Sultan Qaboos Hospital"],
+ "Khasab": ["Khasab Hospital"],
+ "Al Buraimi": ["Al Buraimi Hospital"],
+ "Nizwa": ["Nizwa Hospital"],
+ "Samail": ["Samail Hospital"],
+ "Sohar": ["Sohar Hospital"],
+ "Saham": ["Saham Hospital"],
+ "Rustaq": ["Rustaq Hospital"],
+ "Ibra": ["Ibra Hospital"],
+ "Sur": ["Sur Hospital"],
+ "Ibri": ["Ibri Hospital"],
+ "Haima": ["Haima Hospital"],
+ "Al Amarat": ["Al Massarah Hospital"],
+ "Bahla": ["Bahla Hospital"],
+ "Shinas": ["Shinas Hospital"],
+ "Sinaw": ["Sinaw Hospital"],
+ "Bidiya": ["Bidiya Hospital"],
+ "Jalan Bani Bu Ali": ["Jalan Bani Bu Ali Hospital"],
+ "Masirah": ["Masirah Hospital"],
+ "Dibba": ["Dibba Hospital"],
+ "Mahdah": ["Mahdah Hospital"],
+ "Yanqul": ["Yanqul Hospital"],
+ "Duqm": ["Duqm Hospital"],
+ "Mirbat": ["Mirbat Hospital"]
+};
+fill('gov',Object.keys(AREAS));
+$('gov').onchange=()=>{fill('wil',AREAS[$('gov').value]||[]);fill('hospital',[])};
+$('wil').onchange=()=>{
+  const w=$('wil').value;
+  fill('hospital',w?HOSP[w]||AREAS[$('gov').value].flatMap(x=>HOSP[x]||[]):[]);
+};
+const quick=document.createElement('span');quick.className='chips';
+[5,10,15,20,30].forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-label',n+' minutes');
+  b.onclick=e=>{e.preventDefault();$('eta').value=n;sync()};quick.append(b)});
+const sync=()=>[...quick.children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===$('eta').value));
+$('eta').after(quick);$('eta').oninput=sync;$('form').addEventListener('reset',()=>setTimeout(sync));sync();
+$('hospital').closest('.grid').classList.add('dest');
+$('type').onchange=()=>{fill('cat',Object.keys(CALLS[$('type').value]||{}));fill('sub',[])};
+$('sub').addEventListener('change',()=>{
+  const c=document.querySelector('.patient .pc');
+  if(c&&(!c.value||c.dataset.auto)){c.value=$('sub').value;c.dataset.auto='1';c.oninput=()=>delete c.dataset.auto}
+});
+$('cat').onchange=()=>fill('sub',(CALLS[$('type').value]||{})[$('cat').value]||[]);
+try{recs=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(recs))}catch(e){$('msg').textContent+=' Archive could not be saved on this device.'}}
+function showArchive(){
+  const f=mine(),rows=recs.filter(x=>f&&x.station.slice(0,6)===f.slice(0,6)).reverse();
+  $('who').textContent=f||'No station set on this device yet';
+  $('list').replaceChildren(...rows.map(x=>{const a=document.createElement('article');
+    a.textContent=`Incident ${x.inc||'(no number)'} | ${x.date} ${x.time}\n${x.call||''}\n${x.station} → ${x.hospital}\nStatus: ${x.status}${x.by?' by '+x.by+' at '+x.at:''}${x.why?'\nReason: '+x.why:''}\n\n${x.patients}`;return a}));
+  if(!rows.length)$('list').textContent='No pre-alerts saved for this station yet.';
+}
+function tab(arc){
+  $('archive').hidden=!arc;$('live').hidden=arc;
+  $('tabArc').toggleAttribute('aria-current',arc);$('tabForm').toggleAttribute('aria-current',!arc);
+  if(arc)showArchive();
+}
+$('tabForm').onclick=()=>tab(false);
+$('tabArc').onclick=()=>tab(true);
+let ctx=null,beeper=null,pics=[];
+function beep(){
+  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+  o.type='square';g.gain.value=.25;
+  o.frequency.setValueAtTime(950,t);o.frequency.setValueAtTime(700,t+.25);
+  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.5);
+}
+function stopAlarm(){clearInterval(beeper);$('alarm').hidden=true;navigator.vibrate&&navigator.vibrate(0)}
+function setStep(n){
+  step=n;
+  [1,2,3].forEach(i=>$('s'+i).classList.toggle('on',i<=n));
+  if(n===1){$('s3').textContent='Decision';$('msg').textContent='Pre-alert sent. Waiting for the hospital reply.';$('sim').hidden=false;$('again').hidden=true;$('aBy').textContent=$('aTime').textContent='Awaiting'}
+}
+function reply(ok){
+  const name=$('staff').value.trim(),why=$('why').value.trim();
+  if(!name){$('staff').focus();return}
+  if(!ok&&!why){$('why').focus();return}
+  const by=[name,$('dept').value.trim()].filter(Boolean).join(', '),at=now(),word=ok?'Accepted':'Rejected';
+  setStep(3);$('s3').textContent=word;$('sim').hidden=true;$('again').hidden=ok;
+  $('aBy').textContent=by;$('aTime').textContent=at;
+  $('msg').textContent=ok?'Accepted by the hospital (simulated).':'Rejected (simulated): '+why;
+  Object.assign(cur,{status:word,by,at,why:ok?'':why});save();
+  $('alarm').style.setProperty('--c',ok?'#23794a':'#b3202a');
+  $('alTitle').textContent='Pre-alert '+word.toUpperCase();
+  $('alText').textContent=`${$('hospital').value}\n${by}\n${at}`+(ok?'':`\nReason: ${why}`);
+  $('alarm').hidden=false;$('stop').focus();
+  clearInterval(beeper);
+  if(ctx){ctx.resume();beep();beeper=setInterval(beep,700)}
+  navigator.vibrate&&navigator.vibrate([400,200,400,200,400]);
+}
+$('yes').onclick=()=>reply(true);
+$('no').onclick=()=>reply(false);
+$('stop').onclick=stopAlarm;
+$('again').onclick=()=>{$('fields').disabled=false;$('ack').style.display='none';$('hospital').value='';$('hospital').focus()};
+$('add').onclick=$('more').onclick=addPatient;
+$('less').onclick=()=>{
+  const d=box.lastElementChild;
+  if(box.children.length<2)return;
+  if([...d.querySelectorAll('input,select:not(.gu)')].some(x=>x.type==='radio'?x.checked:x.value)){d.scrollIntoView();return}
+  d.remove();number();
+};
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(A&&!ctx)ctx=new A();
+  ctx&&ctx.resume();
+  pics.forEach(URL.revokeObjectURL);pics=[];$('why').value='';
+  $('aInc').textContent=$('inc').value||'No ePCR number yet';
+  $('aInc').textContent+=($('incw').value?' | '+$('incw').value:'')+' | '+$('sub').value+' | Patients: '+box.children.length;
+  $('aHosp').textContent=$('hospital').value+($('eta').value?` (ETA ${$('eta').value} min)`:'');
+  $('aSent').textContent=now();
+  $('summary').replaceChildren(...[...box.children].map(d=>{
+    const li=document.createElement('li'),v=c=>d.querySelector(c).value;
+    li.textContent=[d.querySelector(':checked').value,v('.pn')||'Name unknown',v('.pa')&&v('.pa')+' years',v('.sx'),v('input[autocomplete]:not(.pn)')&&'ID '+v('input[autocomplete]:not(.pn)'),d.querySelector('.pn').closest('.grid').querySelector('select:not(.sx)').value].filter(Boolean).join(', ');
+    const vit=[...d.querySelectorAll('.v')].filter(x=>x.value).map(x=>`${x.dataset.l} ${x.value}${x.dataset.l==='Glucose'?' '+d.querySelector('.gu').value:''}`);
+    if(vit.length)li.append(document.createElement('br'),vit.join(' | '));
+    const f=d.querySelector('.ecg').files[0];
+    if(f){const im=new Image();im.src=URL.createObjectURL(f);pics.push(im.src);im.alt='ECG strip';im.style.cssText='display:block;max-width:100%';li.append(im)}
+    return li;
+  }));
+  if(!locked){locked=$('station').value;try{localStorage.setItem('cdaaStation',locked)}catch(e){}lockStation()}
+  cur={call:[$('type').value,$('cat').value,$('sub').value].join(' > ')+' | Patients: '+box.children.length+($('incw').value?' | Wilayat: '+$('incw').value:''),station:$('station').value,inc:$('inc').value,date:$('date').value,time:$('time').value,hospital:$('hospital').value,status:'Sent',
+    patients:[...box.children].map((d,i)=>`Patient ${i+1}: `+[...d.querySelectorAll('input:not([type=file]):not([type=radio]),select:not(.gu),input:checked')].filter(x=>x.value).map(x=>{const l=x.type==='radio'?'Triage':x.closest('label').firstChild.textContent.trim();return `${l}: ${x.value}${x.dataset.l==='Glucose'?' '+d.querySelector('.gu').value:''}`}).join('; ')).join('\n')};
+  recs.push(cur);
+  $('fields').disabled=true;
+  $('ack').style.display='block';
+  setStep(1);save();
+  $('ack').scrollIntoView();
+};
+function reset(){
+  stopAlarm();pics.forEach(URL.revokeObjectURL);pics=[];
+  const sg=$('sgov').value,st=$('station').value;$('form').reset();$('sgov').value=sg;showStations(sg);$('station').value=st;$('fields').disabled=false;box.replaceChildren();addPatient();fill('cat',[]);fill('sub',[]);fill('wil',[]);fill('hospital',[]);lockStation();
+  $('ack').style.display='none';
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  watch=null;$('loc').textContent='Location not set. In this demo it stays on this device.';
+  const d=new Date(),p=x=>String(x).padStart(2,'0');
+  $('date').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  $('time').value=`${p(d.getHours())}:${p(d.getMinutes())}`;
+  scrollTo(0,0);
+}
+$('new').onclick=reset;
+$('locate').onclick=()=>{
+  if(!navigator.geolocation){$('loc').textContent='This browser does not support location.';return}
+  $('loc').textContent='Requesting location permission…';
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  watch=navigator.geolocation.watchPosition(
+    ({coords:c})=>$('loc').textContent=`Latitude ${c.latitude.toFixed(6)}, longitude ${c.longitude.toFixed(6)}, accuracy ±${Math.round(c.accuracy)} m`,
+    e=>$('loc').textContent=e.code===1?'Permission denied. Allow location in browser settings.':'Location unavailable. Try again.',
+    {enableHighAccuracy:true});
+};
+reset();
+</script>
+</body>
+</html>
